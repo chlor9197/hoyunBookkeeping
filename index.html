@@ -10,32 +10,75 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <title>好運記帳🍀</title>
 
+    <!-- App Icon: 招財貓貓 -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🐱</text></svg>">
     <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23E9D5FF%22/><text x=%2250%22 y=%2250%22 font-size=%2280%22 text-anchor=%22middle%22 dy=%22.35em%22>🐱</text></svg>">
     
+    <!-- 核心程式庫 -->
     <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
     <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
     <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
     <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- 設定 Tailwind Dark Mode -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    
+    <!-- 圖表 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    
     <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
 
     <style>
-        body { font-family: 'Nunito', 'Noto Sans TC', sans-serif; background-color: #e9d5ff; -webkit-tap-highlight-color: transparent; min-height: 100vh; margin: 0; }
-        #root { max-width: 500px; margin: 0 auto; background-color: #F3E8FF; min-height: 100vh; position: relative; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+        body { 
+            font-family: 'Nunito', 'Noto Sans TC', sans-serif; 
+            background-color: #F3E8FF; 
+            -webkit-tap-highlight-color: transparent; 
+            min-height: 100vh; 
+            margin: 0; 
+            overflow-y: auto;
+            transition: background-color 0.3s ease;
+        }
+        
+        .dark body { background-color: #0f172a; }
+
+        #root { 
+            max-width: 500px; 
+            margin: 0 auto; 
+            min-height: 100vh; 
+            position: relative; 
+            box-shadow: 0 0 30px rgba(0,0,0,0.1); 
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.3s ease;
+        }
+
         @keyframes slideUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+        
         .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
-        .header-safe { padding-top: max(env(safe-area-inset-top), 40px); padding-bottom: 1rem; }
-        .modal-safe-top { margin-top: max(env(safe-area-inset-top), 120px); }
+        .header-safe { padding-top: max(env(safe-area-inset-top), 20px); }
+        .modal-safe-top { margin-top: max(env(safe-area-inset-top), 60px); }
+        
         ::-webkit-scrollbar { width: 0px; background: transparent; }
+        
         input, textarea, select { font-size: 16px !important; }
+        
         .input-cute { width: 100%; background: #FAF5FF; border-radius: 1rem; padding: 0.8rem; font-weight: bold; color: #7E22CE; outline: none; border: 2px solid transparent; transition: all 0.2s; }
         .input-cute:focus { background: white; border-color: #D8B4FE; box-shadow: 0 0 0 2px #F3E8FF; }
+        
+        .dark .input-cute { background: #1e293b; color: #c084fc; border-color: #334155; }
+        .dark .input-cute:focus { background: #0f172a; border-color: #c084fc; }
+        
         .btn-cute { width: 100%; background: linear-gradient(to right, #A855F7, #D946EF); color: white; font-weight: 900; padding: 1rem; border-radius: 1rem; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3); transition: transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
         .btn-cute:active { transform: scale(0.98); }
-        .toast { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); background: rgba(88, 28, 135, 0.9); color: white; padding: 10px 20px; border-radius: 20px; font-size: 14px; font-weight: bold; z-index: 100; animation: fadeIn 0.3s; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        
+        .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: rgba(88, 28, 135, 0.95); color: white; padding: 12px 24px; border-radius: 99px; font-size: 15px; font-weight: bold; z-index: 100; animation: fadeIn 0.3s; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 20px rgba(88, 28, 135, 0.2); }
+        .dark .toast { background: rgba(192, 132, 252, 0.9); color: #1e293b; }
     </style>
 </head>
 <body>
@@ -139,13 +182,13 @@
             if (!isOpen) return null;
             return (
                 <div className="fixed inset-0 bg-black/50 z-[60] flex items-start justify-center p-4">
-                    <div className="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl modal-safe-top transform scale-100 transition-all animate-[fadeIn_0.2s]">
+                    <div className="bg-white dark:bg-slate-800 w-full max-w-xs rounded-3xl p-6 shadow-2xl modal-safe-top transform scale-100 transition-all animate-[fadeIn_0.2s]">
                         <div className="text-center mb-4">
                             <div className="text-4xl mb-2">🐱</div>
-                            <h3 className="text-lg font-black text-stone-700">{message}</h3>
+                            <h3 className="text-lg font-black text-stone-700 dark:text-stone-200">{message}</h3>
                         </div>
                         <div className="flex gap-3">
-                            <button onClick={onCancel} className="flex-1 py-3 bg-stone-100 text-stone-500 rounded-xl font-bold">取消</button>
+                            <button onClick={onCancel} className="flex-1 py-3 bg-stone-100 dark:bg-slate-700 text-stone-500 dark:text-stone-300 rounded-xl font-bold">取消</button>
                             <button onClick={onConfirm} className="flex-1 py-3 bg-red-400 text-white rounded-xl font-bold shadow-md shadow-red-100">確定</button>
                         </div>
                     </div>
@@ -170,7 +213,7 @@
                 } catch (e) {
                     switch (e.code) {
                         case 'auth/user-not-found':
-                        case 'auth/invalid-credential': setError("找不到此帳號或密碼錯誤 🐰"); break;
+                        case 'auth/invalid-credential': setError("找不到此帳號或密碼錯誤 🐱"); break;
                         case 'auth/wrong-password': setError("密碼打錯了，再試一次吧！🔑"); break;
                         case 'auth/email-already-in-use': setError("這個 Email 已經註冊過了，請直接登入 🏠"); break;
                         case 'auth/invalid-email': setError("Email 格式看起來怪怪的喔 📧"); break;
@@ -182,9 +225,9 @@
             };
 
             return (
-                <div className="min-h-screen flex items-center justify-center p-6 bg-[#F3E8FF]">
-                    <div className="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-xl border border-purple-100 animate-[fadeIn_0.5s]">
-                        <div className="text-center mb-6"><div className="text-6xl mb-4">🐱</div><h1 className="text-2xl font-black text-purple-700">好運記帳🍀</h1><p className="text-purple-400 text-sm font-bold mt-2">存錢、讀書、上榜！🐶</p></div>
+                <div className="min-h-screen flex items-center justify-center p-6">
+                    <div className="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2.5rem] p-8 shadow-xl border border-purple-100 dark:border-slate-700 animate-[fadeIn_0.5s]">
+                        <div className="text-center mb-6"><div className="text-6xl mb-4">🐱</div><h1 className="text-2xl font-black text-purple-700 dark:text-purple-300">好運記帳🍀</h1><p className="text-purple-300 dark:text-purple-400 text-sm font-bold mt-2">存下每一份努力 💖</p></div>
                         <div className="space-y-4">
                             <input type="email" value={email} onChange={e=>setEmail(e.target.value)} className="input-cute" placeholder="Email" />
                             <input type="password" value={password} onChange={e=>setPassword(e.target.value)} className="input-cute" placeholder="密碼" />
@@ -219,7 +262,7 @@
                             type: 'line',
                             data: {
                                 labels: Object.keys(monthMap),
-                                datasets: [{ label: '收入', data: Object.values(monthMap), borderColor: '#A855F7', backgroundColor: '#F3E8FF', tension: 0.3, pointBackgroundColor: '#DB2777', pointRadius: 5 }]
+                                datasets: [{ label: '收入', data: Object.values(monthMap), borderColor: '#A855F7', backgroundColor: '#F3E8FF', tension: 0.3, pointBackgroundColor: '#9333EA', pointRadius: 5 }]
                             },
                             options: { 
                                 plugins: { 
@@ -236,7 +279,7 @@
 
             return ( 
                 <div className="space-y-4 pb-24"> 
-                    <div className="bg-white rounded-[2rem] p-5 shadow-sm"><h3 className="text-purple-700 font-bold mb-4">📈 收入曲線</h3><canvas ref={lineRef} height="200"></canvas></div>
+                    <div className="bg-white dark:bg-slate-800 rounded-[2rem] p-5 shadow-sm"><h3 className="text-purple-700 dark:text-purple-400 font-bold mb-4">📈 收入曲線</h3><canvas ref={lineRef} height="200"></canvas></div>
                 </div> 
             );
         };
@@ -245,15 +288,15 @@
             const sortedKeys = Object.keys(entries).filter(k => entries[k].planStart).sort((a, b) => new Date(b) - new Date(a));
             return (
                 <div className="p-4 pb-24 animate-[fadeIn_0.3s]">
-                    <h2 className="text-xl font-black text-purple-700 mb-4 pl-2">🗓️ 我的班表</h2>
+                    <h2 className="text-xl font-black text-purple-700 dark:text-purple-300 mb-4 pl-2">🗓️ 我的班表</h2>
                     <div className="space-y-3">
-                        {sortedKeys.length === 0 ? <div className="text-center text-purple-300 py-10 bg-white rounded-[2rem]">還沒有安排班表喔 🐱</div> : sortedKeys.map(key => {
+                        {sortedKeys.length === 0 ? <div className="text-center text-purple-300 py-10 bg-white dark:bg-slate-800 rounded-[2rem]">還沒有安排班表喔 🐱</div> : sortedKeys.map(key => {
                             const entry = entries[key]; const date = new Date(key); const isFuture = new Date(key) >= new Date().setHours(0,0,0,0);
                             return (
-                                <div key={key} className={`bg-white rounded-2xl p-4 shadow-sm border-l-4 ${isFuture ? 'border-purple-400' : 'border-stone-200 opacity-70'}`}>
+                                <div key={key} className={`bg-white dark:bg-slate-800 rounded-2xl p-4 shadow-sm border-l-4 ${isFuture ? 'border-purple-400' : 'border-stone-200 opacity-70'}`}>
                                     <div className="flex justify-between items-center">
                                         <div>
-                                            <div className="text-lg font-black text-stone-700">{date.getMonth()+1}/{date.getDate()} <span className="text-xs font-normal text-stone-400">({WEEKDAYS[date.getDay()]})</span></div>
+                                            <div className="text-lg font-black text-stone-700 dark:text-stone-200">{date.getMonth()+1}/{date.getDate()} <span className="text-xs font-normal text-stone-400">({WEEKDAYS[date.getDay()]})</span></div>
                                             <div className="text-pink-500 font-bold mt-1">
                                                 {entry.planStart} ~ {entry.planEnd}
                                                 {isOvernight(entry.planStart, entry.planEnd) && <span className="text-[10px] text-pink-400 ml-1">(+1)</span>}
@@ -280,15 +323,15 @@
             const sortedMemoKeys = Object.keys(entries).filter(k => entries[k].memo || entries[k].photo).sort((a, b) => new Date(b) - new Date(a));
             return (
                 <div className="p-4 pb-24 space-y-6 animate-[fadeIn_0.3s]">
-                    <div className="bg-gradient-to-r from-purple-100 to-white p-6 rounded-[2rem] shadow-sm border border-purple-200 relative overflow-hidden" onClick={() => setQuote(EXAM_CHEERS[Math.floor(Math.random()*EXAM_CHEERS.length)])}>
-                        <div className="absolute top-0 right-0 text-6xl opacity-10">🍀</div><h3 className="text-xs font-bold text-purple-400 mb-1">✨ 今日好運佳句</h3><p className="text-lg font-black text-purple-700">{quote}</p>
+                    <div className="bg-gradient-to-r from-purple-100 to-white dark:from-slate-800 dark:to-slate-700 p-6 rounded-[2rem] shadow-sm border border-purple-200 dark:border-slate-600 relative overflow-hidden" onClick={() => setQuote(EXAM_CHEERS[Math.floor(Math.random()*EXAM_CHEERS.length)])}>
+                        <div className="absolute top-0 right-0 text-6xl opacity-10">🍀</div><h3 className="text-xs font-bold text-purple-400 mb-1">✨ 今日好運佳句</h3><p className="text-lg font-black text-purple-700 dark:text-purple-200">{quote}</p>
                     </div>
-                    <div className="bg-[#FFF9C4] rounded-[2rem] p-5 shadow-sm border border-[#FFF59D] relative">
-                        <div className="absolute -top-3 left-6 bg-[#F0F4C3] px-3 py-1 text-xs font-bold text-[#827717] rounded-full shadow-sm transform -rotate-2">📝 待辦清單</div>
-                        <div className="flex gap-2 mt-2 mb-4"><input type="text" value={newTodo} onChange={e=>setNewTodo(e.target.value)} placeholder="新增待辦..." className="flex-1 bg-white/50 border-none rounded-xl px-3 py-2 text-sm font-bold text-stone-600 focus:bg-white outline-none"/><button onClick={handleAddTodo} className="bg-[#FBC02D] text-white px-3 rounded-xl font-bold">+</button></div>
-                        <div className="space-y-2 max-h-40 overflow-y-auto">{reminders && reminders.map(r => (<div key={r.id} className="flex items-center gap-2 bg-white/40 p-2 rounded-xl"><input type="checkbox" checked={r.done} onChange={()=>toggleTodo(r.id)} className="w-4 h-4 accent-[#FBC02D] rounded"/><span className={`flex-1 text-sm font-bold ${r.done ? 'text-stone-400 line-through' : 'text-stone-700'}`}>{r.text}</span><button onClick={()=>deleteTodo(r.id)} className="text-red-300 text-xs">✕</button></div>))}{(!reminders || reminders.length === 0) && <div className="text-xs text-stone-400 text-center">還沒有便利貼喔</div>}</div>
+                    <div className="bg-[#FFF9C4] dark:bg-yellow-900/30 rounded-[2rem] p-5 shadow-sm border border-[#FFF59D] dark:border-yellow-800 relative">
+                        <div className="absolute -top-3 left-6 bg-[#F0F4C3] dark:bg-yellow-800 px-3 py-1 text-xs font-bold text-[#827717] dark:text-yellow-100 rounded-full shadow-sm transform -rotate-2">📝 待辦清單</div>
+                        <div className="flex gap-2 mt-2 mb-4"><input type="text" value={newTodo} onChange={e=>setNewTodo(e.target.value)} placeholder="新增待辦..." className="flex-1 bg-white/50 dark:bg-slate-800 border-none rounded-xl px-3 py-2 text-sm font-bold text-stone-600 dark:text-stone-200 focus:bg-white dark:focus:bg-slate-700 outline-none"/><button onClick={handleAddTodo} className="bg-[#FBC02D] text-white px-3 rounded-xl font-bold">+</button></div>
+                        <div className="space-y-2 max-h-96 overflow-y-auto">{reminders && reminders.map(r => (<div key={r.id} className="flex items-center gap-2 bg-white/40 dark:bg-slate-800/50 p-2 rounded-xl"><input type="checkbox" checked={r.done} onChange={()=>toggleTodo(r.id)} className="w-4 h-4 accent-[#FBC02D] rounded"/><span className={`flex-1 text-sm font-bold ${r.done ? 'text-stone-400 line-through' : 'text-stone-700 dark:text-stone-200'}`}>{r.text}</span><button onClick={()=>deleteTodo(r.id)} className="text-red-300 text-xs">✕</button></div>))}{(!reminders || reminders.length === 0) && <div className="text-xs text-stone-400 text-center">還沒有便利貼喔</div>}</div>
                     </div>
-                    <div><h3 className="text-lg font-black text-purple-700 mb-3 pl-2">📔 筆記與照片牆</h3><div className="columns-2 gap-3 space-y-3">{sortedMemoKeys.map(k => { const e = entries[k]; const d = new Date(k); return (<div key={k} className="bg-white rounded-2xl p-3 shadow-sm border border-purple-50 break-inside-avoid"><div className="text-xs font-bold text-purple-300 mb-2">{d.getMonth()+1}/{d.getDate()}</div>{e.photo && <img src={e.photo} className="w-full rounded-xl mb-2 object-cover"/>}{e.memo && <p className="text-sm text-stone-600 font-bold whitespace-pre-wrap">{e.memo}</p>}</div>); })}</div></div>
+                    <div><h3 className="text-lg font-black text-purple-700 dark:text-purple-400 mb-3 pl-2">📔 筆記與照片牆</h3><div className="columns-2 gap-3 space-y-3">{sortedMemoKeys.map(k => { const e = entries[k]; const d = new Date(k); return (<div key={k} className="bg-white dark:bg-slate-800 rounded-2xl p-3 shadow-sm border border-purple-50 dark:border-slate-700 break-inside-avoid"><div className="text-xs font-bold text-purple-300 mb-2">{d.getMonth()+1}/{d.getDate()}</div>{e.photo && <img src={e.photo} className="w-full rounded-xl mb-2 object-cover"/>}{e.memo && <p className="text-sm text-stone-600 dark:text-stone-300 font-bold whitespace-pre-wrap">{e.memo}</p>}</div>); })}</div></div>
                 </div>
             );
         };
@@ -299,7 +342,7 @@
                 Object.keys(entries).forEach(key => {
                     const date = new Date(key);
                     const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                    const pay = (entries[key].calculatedPay || 0); // No loss logic
+                    const pay = (entries[key].calculatedPay || 0); // No loss calc
                     totals[monthKey] = (totals[monthKey] || 0) + pay;
                 });
                 return totals;
@@ -318,18 +361,18 @@
 
             return (
                 <div className="p-4 space-y-4 animate-[fadeIn_0.5s] pb-24">
-                    <div className="bg-gradient-to-br from-[#FAF5FF] to-white rounded-[2.5rem] p-6 shadow-sm border border-pink-100 relative overflow-hidden">
+                    <div className="bg-gradient-to-br from-[#FAF5FF] to-white dark:from-slate-800 dark:to-slate-900 rounded-[2.5rem] p-6 shadow-sm border border-purple-100 dark:border-slate-700 relative overflow-hidden">
                         <div className="absolute -top-4 -right-4 text-9xl opacity-10 rotate-12">💰</div>
                         <h2 className="text-purple-400 text-sm font-bold mb-1">🌸 目前待領薪資 (未入帳)</h2>
                         <div className="flex items-center gap-3">
-                            <div className="text-4xl font-black text-pink-500 tracking-tight">
+                            <div className="text-4xl font-black text-purple-600 tracking-tight">
                                 {hideMoney ? '****' : `$${unpaidTotal.toLocaleString()}`}
                             </div>
                             <button onClick={() => setHideMoney(!hideMoney)} className="text-2xl opacity-50 hover:opacity-100 transition-opacity">
                                 {hideMoney ? "🙈" : "👁️"}
                             </button>
                         </div>
-                        <div className="mt-4 flex gap-2"><span className="bg-white/60 px-3 py-1 rounded-xl text-xs font-bold text-purple-400">時薪 ${hourlyRate}</span></div>
+                        <div className="mt-4 flex gap-2"><span className="bg-white/60 dark:bg-slate-700/60 px-3 py-1 rounded-xl text-xs font-bold text-purple-400">時薪 ${hourlyRate}</span></div>
                     </div>
                     
                     <div className="bg-white rounded-[2rem] p-5 shadow-sm">
@@ -339,25 +382,7 @@
                                 {hideMoney ? "🙈" : "👁️"}
                             </button>
                         </div>
-                        <div className="space-y-3">
-                            {Object.keys(monthlyTotals).sort().reverse().map(mKey => { 
-                                const isPaid = paidMonths.includes(mKey); 
-                                return (
-                                    <div key={mKey} className={`flex justify-between items-center p-3 rounded-xl border ${isPaid ? 'bg-stone-50 border-stone-100 opacity-60' : 'bg-pink-50 border-pink-100'}`}>
-                                        <div>
-                                            <div className="font-bold text-stone-600">{mKey}</div>
-                                            <div className="text-lg font-black text-pink-600">
-                                                {hideMoney ? '****' : `$${monthlyTotals[mKey].toLocaleString()}`}
-                                            </div>
-                                        </div>
-                                        <button onClick={() => togglePaid(mKey)} className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${isPaid ? 'bg-stone-200 text-stone-500' : 'bg-green-100 text-green-600 shadow-sm'}`}>
-                                            {isPaid ? '已入帳 ✅' : '領薪水 💵'}
-                                        </button>
-                                    </div>
-                                ); 
-                            })}
-                            {Object.keys(monthlyTotals).length === 0 && <div className="text-center text-stone-400 text-sm py-4">還沒有資料喔</div>}
-                        </div>
+                        <div className="space-y-3">{Object.keys(monthlyTotals).sort().reverse().map(mKey => { const isPaid = paidMonths.includes(mKey); return (<div key={mKey} className={`flex justify-between items-center p-3 rounded-xl border ${isPaid ? 'bg-stone-50 dark:bg-slate-900 border-stone-100 dark:border-slate-700 opacity-60' : 'bg-purple-50 dark:bg-slate-700 border-purple-100 dark:border-slate-600'}`}><div><div className="font-bold text-stone-600 dark:text-stone-300">{mKey}</div><div className="text-lg font-black text-purple-600">{hideMoney ? '****' : `$${monthlyTotals[mKey].toLocaleString()}`}</div></div><button onClick={() => togglePaid(mKey)} className={`px-3 py-2 rounded-lg text-xs font-bold transition-all ${isPaid ? 'bg-stone-200 dark:bg-slate-600 text-stone-500 dark:text-slate-300' : 'bg-green-100 text-green-600 shadow-sm'}`}>{isPaid ? '已入帳 ✅' : '領薪水 💵'}</button></div>); })}{Object.keys(monthlyTotals).length === 0 && <div className="text-center text-stone-400 text-sm py-4">還沒有資料喔</div>}</div>
                     </div>
                     
                     <ChartsView data={entries} />
@@ -369,10 +394,10 @@
             const y = currentDate.getFullYear(); const m = currentDate.getMonth(); const daysInMonth = new Date(y, m+1, 0).getDate(); const firstDay = new Date(y, m, 1).getDay();
             return (
                 <div className="pb-24">
-                    <div className="flex justify-between items-center px-6 py-4 sticky top-14 z-10 bg-[#FFF0F5]/95 backdrop-blur header-safe w-full max-w-[500px] mx-auto">
-                        <button onClick={() => setCurrentDate(new Date(y, m-1, 1))} className="text-pink-300 text-2xl">◀</button>
+                    <div className="flex justify-between items-center px-6 py-4 sticky top-14 z-10 bg-[#FFF0F5]/95 dark:bg-slate-900/95 backdrop-blur header-safe w-full max-w-[500px] mx-auto">
+                        <button onClick={() => setCurrentDate(new Date(y, m-1, 1))} className="text-purple-400 text-2xl">◀</button>
                         <div className="text-center"><div className="text-xl font-black text-purple-700">{y}</div><div className="text-sm font-bold text-purple-400">{m+1} 月</div></div>
-                        <button onClick={() => setCurrentDate(new Date(y, m+1, 1))} className="text-pink-300 text-2xl">▶</button>
+                        <button onClick={() => setCurrentDate(new Date(y, m+1, 1))} className="text-purple-400 text-2xl">▶</button>
                     </div>
                     <div className="grid grid-cols-7 text-center pb-2 text-[#A855F7] text-xs font-bold px-2"><div>日</div><div>一</div><div>二</div><div>三</div><div>四</div><div>五</div><div>六</div></div>
                     <div className="grid grid-cols-7 px-2 auto-rows-fr">
@@ -380,12 +405,12 @@
                         {Array(daysInMonth).fill(null).map((_, i) => {
                             const d = i + 1; const key = formatDateKey(new Date(y, m, d)); const entry = entries[key]; const isToday = new Date().toDateString() === new Date(y, m, d).toDateString();
                             return (
-                                <div key={d} onClick={() => handleDateClick(d)} className={`min-h-[5.5rem] m-0.5 rounded-2xl relative border transition-all cursor-pointer ${isToday ? 'bg-white ring-2 ring-pink-200 border-transparent shadow-md' : 'bg-white border-pink-50'}`}>
-                                    <div className={`absolute top-1.5 left-2 text-sm font-black ${isToday ? 'text-pink-500' : 'text-[#CDB4DB]'}`}>{d}</div>
-                                    {entry?.photo && <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-pink-400"></div>}
+                                <div key={d} onClick={() => handleDateClick(d)} className={`min-h-[5.5rem] m-0.5 rounded-2xl relative border transition-all cursor-pointer ${isToday ? 'bg-white dark:bg-slate-800 ring-2 ring-purple-300 border-transparent shadow-md' : 'bg-white dark:bg-slate-800 border-purple-50 dark:border-slate-700'}`}>
+                                    <div className={`absolute top-1.5 left-2 text-sm font-black ${isToday ? 'text-purple-600' : 'text-purple-200'}`}>{d}</div>
+                                    {entry?.photo && <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-purple-400"></div>}
                                     <div className="absolute top-7 left-1 right-1 flex flex-col gap-1 px-0.5">
-                                        {entry?.planStart && !entry?.actStart && <div className="bg-stone-50 rounded-lg p-1 border border-dashed border-stone-200"><div className="text-[9px] font-bold text-stone-400 text-center">{entry.planStart}</div><div className="text-[9px] font-bold text-stone-400 text-center">- {entry.planEnd}</div></div>}
-                                        {entry?.actStart && <div className={`rounded-lg p-1 border shadow-sm ${entry.isHoliday ? 'bg-purple-100 border-purple-200' : 'bg-purple-50 border-purple-100'}`}><div className={`text-[10px] font-black text-center ${entry.isHoliday ? 'text-purple-600' : 'text-purple-500'}`}>{entry.actStart}</div><div className={`text-[10px] font-black text-center ${entry.isHoliday ? 'text-purple-600' : 'text-purple-500'}`}>{entry.actEnd}</div>{!hideMoney && entry.calculatedPay > 0 && <div className="text-[9px] text-center font-bold text-green-500/80 border-t border-black/5 mt-0.5 pt-0.5">${entry.calculatedPay}</div>}</div>}
+                                        {entry?.planStart && !entry?.actStart && <div className="bg-stone-50 dark:bg-slate-700 rounded-lg p-1 border border-dashed border-stone-200 dark:border-slate-600"><div className="text-[9px] font-bold text-stone-400 dark:text-stone-300 text-center">{entry.planStart}</div><div className="text-[9px] font-bold text-stone-400 dark:text-stone-300 text-center">- {entry.planEnd}</div></div>}
+                                        {entry?.actStart && <div className={`rounded-lg p-1 border shadow-sm ${entry.isHoliday ? 'bg-purple-100 border-purple-200 dark:bg-purple-900/30' : 'bg-pink-50 border-pink-100 dark:bg-slate-700'}`}><div className={`text-[10px] font-black text-center ${entry.isHoliday ? 'text-purple-600' : 'text-purple-500'}`}>{entry.actStart}</div><div className={`text-[10px] font-black text-center ${entry.isHoliday ? 'text-purple-600' : 'text-purple-500'}`}>{entry.actEnd}</div>{!hideMoney && entry.calculatedPay > 0 && <div className="text-[9px] text-center font-bold text-green-500/80 border-t border-black/5 mt-0.5 pt-0.5">${entry.calculatedPay}</div>}</div>}
                                     </div>
                                 </div>
                             );
@@ -395,14 +420,46 @@
             );
         };
 
-        const Settings = ({ appTitle, setAppTitle, hourlyRate, setHourlyRate, user, saveData }) => (
+        const Settings = ({ appTitle, setAppTitle, hourlyRate2025, setHourlyRate2025, hourlyRate2026, setHourlyRate2026, user, saveData, isDarkMode, setIsDarkMode }) => (
             <div className="p-6 space-y-6 animate-[fadeIn_0.3s]">
-                <div className="bg-white rounded-[2rem] p-6 shadow-sm border border-pink-50 space-y-6">
-                    <h3 className="font-bold text-purple-700 text-lg">🎀 設定</h3>
-                    <div><label className="text-xs font-bold text-pink-300 pl-2">APP 標題</label><input type="text" value={appTitle} onBlur={e=>saveData({title: e.target.value})} onChange={e=>setAppTitle(e.target.value)} className="input-cute mt-2"/></div>
-                    <div><label className="text-xs font-bold text-pink-300 pl-2">基本時薪</label><input type="number" value={hourlyRate} onBlur={e=>saveData({rate: e.target.value})} onChange={e=>setHourlyRate(e.target.value)} className="input-cute mt-2"/></div>
-                    <div className="pt-4 text-center text-xs text-pink-300">帳號: {user?.email}</div>
-                    <button onClick={()=>window.fbSignOut(window.fbAuth)} className="w-full py-3 rounded-xl border-2 border-pink-100 text-pink-400 font-bold">登出</button>
+                <div className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-sm border border-purple-50 dark:border-slate-700 space-y-6">
+                    <div className="flex justify-between items-center">
+                        <h3 className="font-bold text-[#8E5E6F] dark:text-purple-400 text-lg">🎀 設定</h3>
+                        <button onClick={() => setIsDarkMode(!isDarkMode)} className="text-2xl p-2 bg-stone-100 dark:bg-slate-700 rounded-full">{isDarkMode ? '🌙' : '☀️'}</button>
+                    </div>
+                    <div><label className="text-xs font-bold text-purple-300 pl-2">APP 標題</label><input type="text" value={appTitle} onBlur={e=>saveData({title: e.target.value})} onChange={e=>setAppTitle(e.target.value)} className="input-cute mt-2"/></div>
+                    
+                    <div className="grid grid-cols-2 gap-3">
+                         <div>
+                            <label className="text-xs font-bold text-purple-300 pl-2">2025年時薪</label>
+                            <input 
+                                type="number" 
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={hourlyRate2025} 
+                                onBlur={e=>saveData({rate2025: e.target.value})} 
+                                onChange={e=>setHourlyRate2025(e.target.value)} 
+                                onKeyDown={(e) => ["e", "E", "+", "-", "."].includes(e.key) && e.preventDefault()}
+                                className="input-cute mt-2"
+                            />
+                         </div>
+                         <div>
+                            <label className="text-xs font-bold text-purple-300 pl-2">2026年時薪</label>
+                            <input 
+                                type="number" 
+                                inputMode="numeric"
+                                pattern="[0-9]*"
+                                value={hourlyRate2026} 
+                                onBlur={e=>saveData({rate2026: e.target.value})} 
+                                onChange={e=>setHourlyRate2026(e.target.value)} 
+                                onKeyDown={(e) => ["e", "E", "+", "-", "."].includes(e.key) && e.preventDefault()}
+                                className="input-cute mt-2"
+                            />
+                         </div>
+                    </div>
+                    
+                    <div className="pt-4 text-center text-xs text-purple-300">帳號: {user?.email}</div>
+                    <button onClick={()=>window.fbSignOut(window.fbAuth)} className="w-full py-3 rounded-xl border-2 border-purple-100 text-purple-400 font-bold">登出</button>
                 </div>
             </div>
         );
@@ -414,7 +471,8 @@
             const [reminders, setReminders] = useState([]);
             const [paidMonths, setPaidMonths] = useState([]);
             const [appTitle, setAppTitle] = useState('好運記帳🍀');
-            const [hourlyRate, setHourlyRate] = useState(190);
+            const [hourlyRate2025, setHourlyRate2025] = useState(190);
+            const [hourlyRate2026, setHourlyRate2026] = useState(196);
             const [hideMoney, setHideMoney] = useState(false);
             const [currentDate, setCurrentDate] = useState(new Date());
             const [selectedDate, setSelectedDate] = useState(null);
@@ -423,11 +481,13 @@
             const [formData, setFormData] = useState({ planStart: '', planEnd: '', actStart: '', actEnd: '', isHoliday: false, memo: '', photo: '' });
             const [toast, setToast] = useState(null);
             const [cheer, setCheer] = useState(EXAM_CHEERS[0]);
-            
+            const [isDarkMode, setIsDarkMode] = useState(false);
             const [confirmModal, setConfirmModal] = useState({ isOpen: false, message: '', onConfirm: null });
             const [showCopySelector, setShowCopySelector] = useState(false);
             const [copyCandidates, setCopyCandidates] = useState([]);
             const [selectedCopyDates, setSelectedCopyDates] = useState([]);
+
+            useEffect(() => { if (isDarkMode) document.documentElement.classList.add('dark'); else document.documentElement.classList.remove('dark'); }, [isDarkMode]);
 
             useEffect(() => {
                 const interval = setInterval(() => {
@@ -447,7 +507,9 @@
                         setReminders(d.reminders || []);
                         setPaidMonths(d.paidMonths || []);
                         if(d.appTitle) setAppTitle(d.appTitle);
-                        if(d.hourlyRate) setHourlyRate(d.hourlyRate);
+                        if(d.hourlyRate2025) setHourlyRate2025(d.hourlyRate2025);
+                        if(d.hourlyRate2026) setHourlyRate2026(d.hourlyRate2026);
+                        if(d.isDarkMode !== undefined) setIsDarkMode(d.isDarkMode);
                     }
                 });
                 return () => unsub();
@@ -457,12 +519,18 @@
 
             const showToast = (msg) => { setToast(msg); setTimeout(()=>setToast(null), 3000); };
 
-            const saveData = async ({ newEntries, title, rate, newReminders, newPaidMonths }) => {
+            const saveDarkMode = async (mode) => {
+                setIsDarkMode(mode);
+                if(user) { try { await window.fbUpdateDoc(window.fbDoc(window.fbDb, "users", user.uid), { isDarkMode: mode }); } catch(e) {} }
+            };
+
+            const saveData = async ({ newEntries, title, rate2025, rate2026, newReminders, newPaidMonths }) => {
                 if (!user) return;
                 const updateData = {};
                 if (newEntries !== undefined) updateData.entries = newEntries;
                 if (title !== undefined) updateData.appTitle = title;
-                if (rate !== undefined) updateData.hourlyRate = rate;
+                if (rate2025 !== undefined) updateData.hourlyRate2025 = rate2025;
+                if (rate2026 !== undefined) updateData.hourlyRate2026 = rate2026;
                 if (newReminders !== undefined) updateData.reminders = newReminders;
                 if (newPaidMonths !== undefined) updateData.paidMonths = newPaidMonths;
                 
@@ -501,7 +569,7 @@
             const triggerDeleteEntry = () => {
                 setConfirmModal({
                     isOpen: true,
-                    message: "確定要刪除這天的紀錄嗎？(無法復原喔)",
+                    message: "確定要刪除這天的所有紀錄嗎？(無法復原喔)",
                     onConfirm: () => handleDeleteEntry()
                 });
             };
@@ -552,10 +620,12 @@
 
             const handleSaveEntry = async () => {
                 const key = formatDateKey(selectedDate);
+                const year = selectedDate.getFullYear();
+                const rateToUse = year >= 2026 ? hourlyRate2026 : hourlyRate2025;
                 const newEntries = { ...entries };
                 const actDuration = calculateDuration(formData.actStart, formData.actEnd);
                 const planDuration = calculateDuration(formData.planStart, formData.planEnd);
-                const { total: calculatedPay } = calculatePayDetail(actDuration, formData.isHoliday, hourlyRate);
+                const { total: calculatedPay } = calculatePayDetail(actDuration, formData.isHoliday, rateToUse);
                 const entryData = { ...formData, actHours: actDuration, planHours: planDuration, calculatedPay };
 
                 if (!formData.planStart && !formData.actStart && !formData.memo && !formData.photo) delete newEntries[key];
@@ -572,22 +642,25 @@
             };
 
             const previewPay = useMemo(() => {
+                if(!selectedDate) return { total: 0, hours: 0 };
+                const year = selectedDate.getFullYear();
+                const rateToUse = year >= 2026 ? hourlyRate2026 : hourlyRate2025;
                 const dur = calculateDuration(formData.actStart, formData.actEnd);
-                const { total } = calculatePayDetail(dur, formData.isHoliday, hourlyRate);
+                const { total } = calculatePayDetail(dur, formData.isHoliday, rateToUse);
                 return { total, hours: dur };
-            }, [formData.actStart, formData.actEnd, formData.isHoliday, hourlyRate]);
+            }, [formData.actStart, formData.actEnd, formData.isHoliday, hourlyRate2025, hourlyRate2026, selectedDate]);
 
-            if (!isFirebaseReady) return <div className="h-screen flex items-center justify-center text-pink-300 font-bold">🐱 資料庫連線中...</div>;
+            if (!isFirebaseReady) return <div className="h-screen flex items-center justify-center text-purple-300 font-bold">🐱 資料庫連線中...</div>;
             if (!user) return <LoginView />;
 
             const CustomModal = () => {
                 if (!confirmModal.isOpen) return null;
                 return (
                     <div className="fixed inset-0 bg-black/50 z-[60] flex items-start justify-center p-4 modal-safe-top">
-                        <div className="bg-white w-full max-w-xs rounded-3xl p-6 shadow-2xl transform scale-100 transition-all animate-[fadeIn_0.2s]">
-                            <div className="text-center mb-4"><div className="text-4xl mb-2">🐱</div><h3 className="text-lg font-black text-stone-700">{confirmModal.message}</h3></div>
+                        <div className="bg-white dark:bg-slate-800 w-full max-w-xs rounded-3xl p-6 shadow-2xl transform scale-100 transition-all animate-[fadeIn_0.2s]">
+                            <div className="text-center mb-4"><div className="text-4xl mb-2">🐰</div><h3 className="text-lg font-black text-stone-700 dark:text-stone-200">{confirmModal.message}</h3></div>
                             <div className="flex gap-3">
-                                <button onClick={() => setConfirmModal({isOpen:false})} className="flex-1 py-3 bg-stone-100 text-stone-500 rounded-xl font-bold">取消</button>
+                                <button onClick={() => setConfirmModal({isOpen:false})} className="flex-1 py-3 bg-stone-100 dark:bg-slate-700 text-stone-500 dark:text-stone-300 rounded-xl font-bold">取消</button>
                                 <button onClick={confirmModal.onConfirm} className="flex-1 py-3 bg-red-400 text-white rounded-xl font-bold shadow-md shadow-red-100">確定</button>
                             </div>
                         </div>
@@ -596,11 +669,11 @@
             };
 
             return (
-                <div className="min-h-screen pb-safe-area overflow-x-hidden">
+                <div className={`min-h-screen pb-safe-area overflow-x-hidden ${isDarkMode ? 'dark' : ''}`}>
                     {toast && <div className="toast">{toast}</div>}
                     <CustomModal />
-                    <header className="bg-white/70 backdrop-blur-md px-6 shadow-sm flex flex-col items-center justify-center sticky top-0 z-20 rounded-b-[2rem] header-safe w-full max-w-[500px] mx-auto">
-                        <h1 className="text-lg font-black text-purple-700">{appTitle}</h1>
+                    <header className="bg-white/70 dark:bg-slate-900/70 backdrop-blur-md px-6 shadow-sm flex flex-col items-center justify-center sticky top-0 z-20 rounded-b-[2rem] header-safe w-full max-w-[500px] mx-auto">
+                        <h1 className="text-lg font-black text-purple-700 dark:text-purple-300">{appTitle}</h1>
                         <div className="text-[10px] font-bold text-purple-400 mt-1 text-center animate-pulse">{cheer}</div>
                     </header>
 
@@ -608,13 +681,38 @@
                         {view === 'calendar' && <Calendar currentDate={currentDate} setCurrentDate={setCurrentDate} entries={entries} handleDateClick={handleDateClick} hideMoney={hideMoney} />}
                         {view === 'schedule' && <ScheduleView entries={entries} />}
                         {view === 'memos' && <MemoView entries={entries} reminders={reminders} setReminders={setReminders} saveData={saveData} />}
-                        {view === 'stats' && <Summary entries={entries} hideMoney={hideMoney} setHideMoney={setHideMoney} hourlyRate={hourlyRate} paidMonths={paidMonths} setPaidMonths={setPaidMonths} saveData={saveData} />}
-                        {view === 'settings' && <Settings appTitle={appTitle} setAppTitle={setAppTitle} hourlyRate={hourlyRate} setHourlyRate={setHourlyRate} user={user} saveData={saveData} />}
+                        {view === 'stats' && (
+                            <Summary 
+                                entries={entries} 
+                                hideMoney={hideMoney} 
+                                setHideMoney={setHideMoney} 
+                                hourlyRate={hourlyRate2025} 
+                                paidMonths={paidMonths} 
+                                setPaidMonths={setPaidMonths} 
+                                saveData={saveData}
+                                hourlyRate2025={hourlyRate2025}
+                                hourlyRate2026={hourlyRate2026}
+                            />
+                        )}
+                        {view === 'settings' && (
+                            <Settings 
+                                appTitle={appTitle} 
+                                setAppTitle={setAppTitle} 
+                                hourlyRate2025={hourlyRate2025} 
+                                setHourlyRate2025={setHourlyRate2025}
+                                hourlyRate2026={hourlyRate2026} 
+                                setHourlyRate2026={setHourlyRate2026} 
+                                user={user} 
+                                saveData={saveData} 
+                                isDarkMode={isDarkMode}
+                                setIsDarkMode={saveDarkMode}
+                            />
+                        )}
                     </main>
 
-                    <nav className="fixed bottom-0 w-full max-w-[500px] left-0 right-0 mx-auto bg-white/80 backdrop-blur-xl border-t border-purple-50 flex justify-around py-3 pb-safe z-30 rounded-t-[2rem]">
+                    <nav className="fixed bottom-0 w-full max-w-[500px] left-0 right-0 mx-auto bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-purple-50 dark:border-slate-800 flex justify-around py-3 pb-safe z-30 rounded-t-[2rem]">
                         {[['calendar','📅','日記'], ['schedule','🕒','班表'], ['memos','📝','備忘'], ['stats','📊','統計'], ['settings','⚙️','設定']].map(([v,i,t]) => (
-                            <button key={v} onClick={()=>setView(v)} className={`flex flex-col items-center w-12 p-1 rounded-2xl transition-all ${view===v?'text-purple-600 bg-purple-50 scale-105':'text-purple-300'}`}>
+                            <button key={v} onClick={()=>setView(v)} className={`flex flex-col items-center w-12 p-1 rounded-2xl transition-all ${view===v?'text-purple-600 bg-purple-50 dark:bg-slate-700 scale-105':'text-purple-300 dark:text-slate-500'}`}>
                                 <span className="text-xl">{i}</span><span className="text-[9px] font-bold">{t}</span>
                             </button>
                         ))}
@@ -622,9 +720,9 @@
 
                     {selectedDate && (
                         <div className="fixed inset-0 bg-purple-900/20 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center sm:p-4">
-                            <div className="bg-white w-full max-w-sm rounded-t-[2.5rem] sm:rounded-[2.5rem] p-6 shadow-2xl animate-[slideUp_0.4s] max-h-[90vh] overflow-y-auto">
+                            <div className="bg-white dark:bg-slate-800 w-full max-w-sm rounded-t-[2.5rem] sm:rounded-[2.5rem] p-6 shadow-2xl animate-[slideUp_0.4s] max-h-[90vh] overflow-y-auto">
                                 <div className="flex justify-between items-center mb-4">
-                                    <div className="flex items-center gap-3"><h3 className="text-xl font-black text-purple-700">{selectedDate.getMonth()+1}/{selectedDate.getDate()}</h3>{(entries[formatDateKey(selectedDate)]) && <button onClick={triggerDeleteEntry} className="bg-red-50 p-2 rounded-full text-red-400 hover:bg-red-100 transition-colors">🗑️</button>}</div>
+                                    <div className="flex items-center gap-3"><h3 className="text-xl font-black text-purple-700 dark:text-purple-300">{selectedDate.getMonth()+1}/{selectedDate.getDate()}</h3>{(entries[formatDateKey(selectedDate)]) && <button onClick={triggerDeleteEntry} className="bg-red-50 p-2 rounded-full text-red-400 hover:bg-red-100 transition-colors">🗑️</button>}</div>
                                     <button onClick={()=>setSelectedDate(null)} className="bg-purple-50 p-2 rounded-full text-purple-400">✕</button>
                                 </div>
                                 <div className="flex bg-[#F3E8FF] rounded-xl p-1 mb-4">
@@ -638,9 +736,7 @@
                                             
                                             {/* 時間跨日/順序 防呆警告 (Plan) */}
                                             {formData.planStart && formData.planEnd && isOvernight(formData.planStart, formData.planEnd) && (
-                                                <div className="bg-orange-50 text-orange-500 text-xs font-bold p-2 rounded-lg text-center border border-orange-200 mt-1">
-                                                    ⚠️ 注意：結束時間早於開始時間 (跨日計算 +1)
-                                                </div>
+                                                <div className="text-[10px] text-orange-400 font-bold bg-orange-50 px-2 py-1 rounded-lg mt-1 text-center">⚠️ 結束時間早於開始 (跨日 +1)</div>
                                             )}
 
                                             {!showCopySelector ? (
@@ -660,11 +756,9 @@
                                                 <label className="text-xs font-bold text-purple-400 pl-2">實際工作時間</label>
                                                 <div className="flex items-center gap-2 mt-1"><input type="time" value={formData.actStart} onChange={e=>setFormData({...formData, actStart:e.target.value})} className="input-cute text-center bg-purple-50 text-purple-600"/><span className="text-purple-300">~</span><input type="time" value={formData.actEnd} onChange={e=>setFormData({...formData, actEnd:e.target.value})} className="input-cute text-center bg-purple-50 text-purple-600"/></div>
                                                 
-                                                {/* 時間跨日/順序 防呆警告 (Act) */}
+                                                {/* 時間跨日/順序 防呆警告 (Act) - 移到下方 */}
                                                 {formData.actStart && formData.actEnd && isOvernight(formData.actStart, formData.actEnd) && (
-                                                    <div className="bg-orange-50 text-orange-500 text-xs font-bold p-2 rounded-lg text-center border border-orange-200 mt-2">
-                                                        ⚠️ 注意：結束時間早於開始時間 (跨日計算 +1)
-                                                    </div>
+                                                    <div className="text-[10px] text-orange-400 font-bold bg-orange-50 px-2 py-1 rounded-lg mt-1 text-center">⚠️ 結束時間早於開始 (跨日 +1)</div>
                                                 )}
 
                                                 {previewPay.hours > 0 && <div className="mt-2 text-center bg-green-50 rounded-xl p-2 border border-green-100"><div className="text-xs text-green-400 font-bold">工時 {previewPay.hours}h • 預估薪資</div><div className="text-xl font-black text-green-600">${previewPay.total}</div></div>}
@@ -673,7 +767,7 @@
                                             </div>
                                             
                                             <div className="flex gap-3"><label className={`flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 cursor-pointer p-3 ${formData.isHoliday?'bg-purple-50 border-purple-200 text-purple-500':'bg-white border-stone-100 text-stone-300'}`}><input type="checkbox" className="hidden" checked={formData.isHoliday} onChange={e=>setFormData({...formData,isHoliday:e.target.checked})}/><span className="text-sm font-bold">🎉 國定假日 (雙倍薪)</span></label></div>
-                                            <div className="space-y-2 pt-2 border-t border-dashed border-purple-100"><textarea value={formData.memo} onChange={e=>setFormData({...formData, memo:e.target.value})} placeholder="寫點什麼..." rows="2" className="w-full bg-[#FFF5F7] rounded-xl p-3 text-sm font-bold text-purple-600 outline-none resize-none"></textarea><div className="flex items-center gap-2"><label className="flex-1 bg-white border border-purple-100 text-purple-300 text-xs font-bold py-3 rounded-xl text-center cursor-pointer hover:bg-purple-50">📷 上傳照片<input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload}/></label>{formData.photo && <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-purple-200"><img src={formData.photo} className="w-full h-full object-cover"/><button onClick={()=>setFormData({...formData, photo:''})} className="absolute inset-0 bg-black/30 text-white text-xs flex items-center justify-center">✕</button></div>}</div></div>
+                                            <div className="space-y-2 pt-2 border-t border-dashed border-purple-100"><textarea value={formData.memo} onChange={e=>setFormData({...formData, memo:e.target.value})} placeholder="寫點什麼..." rows="2" className="w-full bg-[#FFF5F7] dark:bg-slate-700 rounded-xl p-3 text-sm font-bold text-purple-600 outline-none resize-none"></textarea><div className="flex items-center gap-2"><label className="flex-1 bg-white border border-purple-100 text-purple-300 text-xs font-bold py-3 rounded-xl text-center cursor-pointer hover:bg-purple-50">📷 上傳照片<input type="file" accept="image/*" className="hidden" onChange={handlePhotoUpload}/></label>{formData.photo && <div className="relative w-10 h-10 rounded-lg overflow-hidden border border-purple-200"><img src={formData.photo} className="w-full h-full object-cover"/><button onClick={()=>setFormData({...formData, photo:''})} className="absolute inset-0 bg-black/30 text-white text-xs flex items-center justify-center">✕</button></div>}</div></div>
                                         </div>
                                     )}
                                     {!showCopySelector && <button onClick={handleSaveEntry} className="w-full bg-gradient-to-r from-purple-400 to-pink-400 text-white font-black text-lg py-4 rounded-2xl shadow-lg active:scale-95 transition-transform">存檔 ✨</button>}
