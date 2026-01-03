@@ -82,11 +82,32 @@
     </style>
 </head>
 <body>
+    <!-- 啟動載入畫面 -->
+    <div id="loading-screen" style="position:fixed;top:0;left:0;width:100%;height:100%;background:#F3E8FF;display:flex;justify-content:center;align-items:center;font-weight:bold;color:#A855F7;z-index:9999;transition:opacity 0.3s;flex-direction:column;">
+        <div style="font-size:3rem;margin-bottom:1rem;">🐱</div>
+        <div>好運資料庫連線中...</div>
+    </div>
+    
     <div id="root"></div>
 
+    <script>
+        window.onerror = function(msg, url, line) {
+            const loader = document.getElementById('loading-screen');
+            if(loader) {
+                loader.innerHTML = `
+                <div style="padding:20px;text-align:center;">
+                    <h3 style="color:#ef4444;">😢 發生錯誤</h3>
+                    <p style="font-size:12px;color:#666;margin:10px 0;">${msg}</p>
+                    <button onclick="window.location.reload()" style="margin-top:10px;padding:10px 20px;background:#A855F7;color:white;border:none;border-radius:10px;">重新整理</button>
+                </div>`;
+            }
+        };
+    </script>
+
+    <!-- Firebase SDKs -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
 
         // 好運記帳專用 (hoyun-b44aa)
@@ -108,6 +129,9 @@
             window.fbSignIn = signInWithEmailAndPassword;
             window.fbOnAuth = onAuthStateChanged;
             window.fbSignOut = signOut;
+            window.fbSetPersistence = setPersistence;
+            window.fbBrowserLocalPersistence = browserLocalPersistence;
+            
             window.fbDoc = doc;
             window.fbSetDoc = setDoc;
             window.fbUpdateDoc = updateDoc;
@@ -197,7 +221,7 @@
         };
 
         // --- Components ---
-        const LoginView = ({ forceReload }) => {
+        const LoginView = () => {
             const [isRegister, setIsRegister] = useState(false);
             const [email, setEmail] = useState('');
             const [password, setPassword] = useState('');
@@ -208,12 +232,13 @@
                 if(!window.fbAuth) return alert("系統連線中...");
                 setError(''); setLoading(true);
                 try {
+                    await window.fbSetPersistence(window.fbAuth, window.fbBrowserLocalPersistence);
                     if (isRegister) await window.fbCreateUser(window.fbAuth, email, password);
                     else await window.fbSignIn(window.fbAuth, email, password);
                 } catch (e) {
                     switch (e.code) {
                         case 'auth/user-not-found':
-                        case 'auth/invalid-credential': setError("找不到此帳號或密碼錯誤 🐰"); break;
+                        case 'auth/invalid-credential': setError("找不到此帳號或密碼錯誤 🐱"); break;
                         case 'auth/wrong-password': setError("密碼打錯了，再試一次吧！🔑"); break;
                         case 'auth/email-already-in-use': setError("這個 Email 已經註冊過了，請直接登入 🏠"); break;
                         case 'auth/invalid-email': setError("Email 格式看起來怪怪的喔 📧"); break;
@@ -234,7 +259,7 @@
                             {error && <div className="text-red-400 text-xs font-bold text-center bg-red-50 p-2 rounded-xl">{error}</div>}
                             <button onClick={handleSubmit} disabled={loading} className="btn-cute">{loading ? '...' : (isRegister ? '註冊' : '登入')}</button>
                             <button onClick={()=>setIsRegister(!isRegister)} className="w-full text-center text-xs font-bold text-purple-400">
-                                {isRegister ? '已有帳號？登入' : '還沒有帳號？註冊一個'}
+                                {isRegister ? '已有帳號？登入' : '沒有帳號？註冊'}
                             </button>
                         </div>
                     </div>
@@ -244,11 +269,9 @@
 
         const ChartsView = ({ data }) => {
             const lineRef = useRef(null); const lChart = useRef(null);
-            
             useEffect(() => {
                 if (typeof Chart === 'undefined') return;
                 const monthMap = {};
-                
                 Object.keys(data).sort().forEach(key => {
                     const m = `${new Date(key).getMonth() + 1}月`;
                     const net = (data[key].calculatedPay || 0); // No loss logic
@@ -262,13 +285,10 @@
                             type: 'line',
                             data: {
                                 labels: Object.keys(monthMap),
-                                datasets: [{ label: '收入', data: Object.values(monthMap), borderColor: '#A855F7', backgroundColor: '#F3E8FF', tension: 0.3, pointBackgroundColor: '#DB2777', pointRadius: 5 }]
+                                datasets: [{ label: '收入', data: Object.values(monthMap), borderColor: '#A855F7', backgroundColor: '#F3E8FF', tension: 0.3, pointBackgroundColor: '#9333EA', pointRadius: 5 }]
                             },
                             options: { 
-                                plugins: { 
-                                    legend: {display:false},
-                                    datalabels: { align: 'top', anchor: 'end', color: '#7E22CE', font: { weight: 'bold' }, formatter: (value) => value > 0 ? '$'+value : '' }
-                                }, 
+                                plugins: { legend: {display:false}, datalabels: { align: 'top', anchor: 'end', color: '#7E22CE', font: { weight: 'bold' }, formatter: (value) => value > 0 ? '$'+value : '' } }, 
                                 scales: { y: {display:false, beginAtZero:true}, x: {grid: {display:false}} } 
                             }
                         });
@@ -405,7 +425,7 @@
                         {Array(daysInMonth).fill(null).map((_, i) => {
                             const d = i + 1; const key = formatDateKey(new Date(y, m, d)); const entry = entries[key]; const isToday = new Date().toDateString() === new Date(y, m, d).toDateString();
                             return (
-                                <div key={d} onClick={() => handleDateClick(d)} className={`min-h-[5.5rem] m-0.5 rounded-2xl relative border transition-all cursor-pointer ${isToday ? 'bg-white dark:bg-slate-800 ring-2 ring-purple-300 border-transparent shadow-md' : 'bg-white dark:bg-slate-800 border-pink-50 dark:border-slate-700'}`}>
+                                <div key={d} onClick={() => handleDateClick(d)} className={`min-h-[5.5rem] m-0.5 rounded-2xl relative border transition-all cursor-pointer ${isToday ? 'bg-white dark:bg-slate-800 ring-2 ring-pink-200 border-transparent shadow-md' : 'bg-white dark:bg-slate-800 border-pink-50 dark:border-slate-700'}`}>
                                     <div className={`absolute top-1.5 left-2 text-sm font-black ${isToday ? 'text-pink-500' : 'text-[#CDB4DB]'}`}>{d}</div>
                                     {entry?.photo && <div className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-pink-400"></div>}
                                     <div className="absolute top-7 left-1 right-1 flex flex-col gap-1 px-0.5">
@@ -424,14 +444,14 @@
             <div className="p-6 space-y-6 animate-[fadeIn_0.3s]">
                 <div className="bg-white dark:bg-slate-800 rounded-[2rem] p-6 shadow-sm border border-pink-50 dark:border-slate-700 space-y-6">
                     <div className="flex justify-between items-center">
-                        <h3 className="font-bold text-[#8E5E6F] dark:text-purple-400 text-lg">🎀 設定</h3>
+                        <h3 className="font-bold text-[#8E5E6F] dark:text-pink-500 text-lg">🎀 設定</h3>
                         <button onClick={() => setIsDarkMode(!isDarkMode)} className="text-2xl p-2 bg-stone-100 dark:bg-slate-700 rounded-full">{isDarkMode ? '🌙' : '☀️'}</button>
                     </div>
-                    <div><label className="text-xs font-bold text-purple-300 pl-2">APP 標題</label><input type="text" value={appTitle} onBlur={e=>saveData({title: e.target.value})} onChange={e=>setAppTitle(e.target.value)} className="input-cute mt-2"/></div>
+                    <div><label className="text-xs font-bold text-pink-300 pl-2">APP 標題</label><input type="text" value={appTitle} onBlur={e=>saveData({title: e.target.value})} onChange={e=>setAppTitle(e.target.value)} className="input-cute mt-2"/></div>
                     
                     <div className="grid grid-cols-2 gap-3">
                          <div>
-                            <label className="text-xs font-bold text-purple-300 pl-2">2025年時薪</label>
+                            <label className="text-xs font-bold text-pink-300 pl-2">2025年時薪</label>
                             <input 
                                 type="number" 
                                 inputMode="numeric"
@@ -444,7 +464,7 @@
                             />
                          </div>
                          <div>
-                            <label className="text-xs font-bold text-purple-300 pl-2">2026年時薪</label>
+                            <label className="text-xs font-bold text-pink-300 pl-2">2026年時薪</label>
                             <input 
                                 type="number" 
                                 inputMode="numeric"
@@ -458,8 +478,11 @@
                          </div>
                     </div>
                     
-                    <div className="pt-4 text-center text-xs text-purple-300">帳號: {user?.email}</div>
-                    <button onClick={()=>window.fbSignOut(window.fbAuth)} className="w-full py-3 rounded-xl border-2 border-pink-100 text-pink-400 font-bold">登出</button>
+                    <div className="pt-4 flex flex-col gap-3">
+                        <div className="text-center text-xs text-pink-300">帳號: {user?.email}</div>
+                        <button onClick={() => window.location.reload()} className="w-full py-3 rounded-xl bg-stone-100 dark:bg-slate-700 text-stone-500 dark:text-stone-300 font-bold flex items-center justify-center gap-2">🔄 重新整理 (更新 App)</button>
+                        <button onClick={()=>window.fbSignOut(window.fbAuth)} className="w-full py-3 rounded-xl border-2 border-pink-100 text-pink-400 font-bold">登出</button>
+                    </div>
                 </div>
             </div>
         );
@@ -481,21 +504,28 @@
             const [formData, setFormData] = useState({ planStart: '', planEnd: '', actStart: '', actEnd: '', isHoliday: false, memo: '', photo: '' });
             const [toast, setToast] = useState(null);
             const [cheer, setCheer] = useState(EXAM_CHEERS[0]);
-            const [isDarkMode, setIsDarkMode] = useState(false);
+            
             const [confirmModal, setConfirmModal] = useState({ isOpen: false, message: '', onConfirm: null });
             const [showCopySelector, setShowCopySelector] = useState(false);
             const [copyCandidates, setCopyCandidates] = useState([]);
             const [selectedCopyDates, setSelectedCopyDates] = useState([]);
+            const [isDarkMode, setIsDarkMode] = useState(false);
 
             useEffect(() => { if (isDarkMode) document.documentElement.classList.add('dark'); else document.documentElement.classList.remove('dark'); }, [isDarkMode]);
 
             useEffect(() => {
-                const interval = setInterval(() => {
+                const checkFirebase = setInterval(() => {
                     if (window.isFirebaseInitialized && window.fbOnAuth) {
-                        setIsFirebaseReady(true); clearInterval(interval); window.fbOnAuth(window.fbAuth, (u) => setUser(u));
+                        clearInterval(checkFirebase);
+                        window.fbOnAuth(window.fbAuth, (u) => {
+                            setUser(u);
+                            const loader = document.getElementById('loading-screen');
+                            if (loader) loader.style.display = 'none';
+                        });
+                        setIsFirebaseReady(true);
                     }
-                }, 100);
-                return () => clearInterval(interval);
+                }, 50);
+                return () => clearInterval(checkFirebase);
             }, []);
 
             useEffect(() => {
@@ -507,6 +537,7 @@
                         setReminders(d.reminders || []);
                         setPaidMonths(d.paidMonths || []);
                         if(d.appTitle) setAppTitle(d.appTitle);
+                        if(d.hourlyRate) setHourlyRate2025(d.hourlyRate);
                         if(d.hourlyRate2025) setHourlyRate2025(d.hourlyRate2025);
                         if(d.hourlyRate2026) setHourlyRate2026(d.hourlyRate2026);
                         if(d.isDarkMode !== undefined) setIsDarkMode(d.isDarkMode);
@@ -650,7 +681,7 @@
                 return { total, hours: dur };
             }, [formData.actStart, formData.actEnd, formData.isHoliday, hourlyRate2025, hourlyRate2026, selectedDate]);
 
-            if (!isFirebaseReady) return <div className="h-screen flex items-center justify-center text-purple-300 font-bold bg-[#FFF0F5]">🐰 資料庫連線中...</div>;
+            if (!isFirebaseReady) return null; // let loading screen handle it
             if (!user) return <LoginView />;
 
             const CustomModal = () => {
@@ -658,7 +689,7 @@
                 return (
                     <div className="fixed inset-0 bg-black/50 z-[60] flex items-start justify-center p-4 modal-safe-top">
                         <div className="bg-white dark:bg-slate-800 w-full max-w-xs rounded-3xl p-6 shadow-2xl transform scale-100 transition-all animate-[fadeIn_0.2s]">
-                            <div className="text-center mb-4"><div className="text-4xl mb-2">🐰</div><h3 className="text-lg font-black text-stone-700 dark:text-stone-200">{confirmModal.message}</h3></div>
+                            <div className="text-center mb-4"><div className="text-4xl mb-2">🐱</div><h3 className="text-lg font-black text-stone-700 dark:text-stone-200">{confirmModal.message}</h3></div>
                             <div className="flex gap-3">
                                 <button onClick={() => setConfirmModal({isOpen:false})} className="flex-1 py-3 bg-stone-100 dark:bg-slate-700 text-stone-500 dark:text-stone-300 rounded-xl font-bold">取消</button>
                                 <button onClick={confirmModal.onConfirm} className="flex-1 py-3 bg-red-400 text-white rounded-xl font-bold shadow-md shadow-red-100">確定</button>
@@ -681,33 +712,8 @@
                         {view === 'calendar' && <Calendar currentDate={currentDate} setCurrentDate={setCurrentDate} entries={entries} handleDateClick={handleDateClick} hideMoney={hideMoney} />}
                         {view === 'schedule' && <ScheduleView entries={entries} />}
                         {view === 'memos' && <MemoView entries={entries} reminders={reminders} setReminders={setReminders} saveData={saveData} />}
-                        {view === 'stats' && (
-                            <Summary 
-                                entries={entries} 
-                                hideMoney={hideMoney} 
-                                setHideMoney={setHideMoney} 
-                                hourlyRate={hourlyRate2025} 
-                                paidMonths={paidMonths} 
-                                setPaidMonths={setPaidMonths} 
-                                saveData={saveData}
-                                hourlyRate2025={hourlyRate2025}
-                                hourlyRate2026={hourlyRate2026}
-                            />
-                        )}
-                        {view === 'settings' && (
-                            <Settings 
-                                appTitle={appTitle} 
-                                setAppTitle={setAppTitle} 
-                                hourlyRate2025={hourlyRate2025} 
-                                setHourlyRate2025={setHourlyRate2025}
-                                hourlyRate2026={hourlyRate2026} 
-                                setHourlyRate2026={setHourlyRate2026} 
-                                user={user} 
-                                saveData={saveData} 
-                                isDarkMode={isDarkMode}
-                                setIsDarkMode={saveDarkMode}
-                            />
-                        )}
+                        {view === 'stats' && <Summary entries={entries} hideMoney={hideMoney} setHideMoney={setHideMoney} hourlyRate={hourlyRate2025} paidMonths={paidMonths} setPaidMonths={setPaidMonths} saveData={saveData} hourlyRate2025={hourlyRate2025} hourlyRate2026={hourlyRate2026} />}
+                        {view === 'settings' && <Settings appTitle={appTitle} setAppTitle={setAppTitle} hourlyRate2025={hourlyRate2025} setHourlyRate2025={setHourlyRate2025} hourlyRate2026={hourlyRate2026} setHourlyRate2026={setHourlyRate2026} user={user} saveData={saveData} isDarkMode={isDarkMode} setIsDarkMode={saveDarkMode} />}
                     </main>
 
                     <nav className="fixed bottom-0 w-full max-w-[500px] left-0 right-0 mx-auto bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-t border-purple-50 dark:border-slate-800 flex justify-around py-3 pb-safe z-30 rounded-t-[2rem]">
@@ -725,9 +731,9 @@
                                     <div className="flex items-center gap-3"><h3 className="text-xl font-black text-purple-700 dark:text-purple-300">{selectedDate.getMonth()+1}/{selectedDate.getDate()}</h3>{(entries[formatDateKey(selectedDate)]) && <button onClick={triggerDeleteEntry} className="bg-red-50 p-2 rounded-full text-red-400 hover:bg-red-100 transition-colors">🗑️</button>}</div>
                                     <button onClick={()=>setSelectedDate(null)} className="bg-purple-50 p-2 rounded-full text-purple-400">✕</button>
                                 </div>
-                                <div className="flex bg-[#F3E8FF] rounded-xl p-1 mb-4">
-                                    <button onClick={()=>setModalTab('plan')} className={`flex-1 py-2 rounded-lg text-xs font-bold ${modalTab==='plan'?'bg-white text-purple-600 shadow-sm':'text-purple-300'}`}>🗓️ 預定班表</button>
-                                    <button onClick={()=>setModalTab('act')} className={`flex-1 py-2 rounded-lg text-xs font-bold ${modalTab==='act'?'bg-white text-purple-600 shadow-sm':'text-purple-300'}`}>✨ 實際打卡</button>
+                                <div className="flex bg-[#F3E8FF] dark:bg-slate-700 rounded-xl p-1 mb-4">
+                                    <button onClick={()=>setModalTab('plan')} className={`flex-1 py-2 rounded-lg text-xs font-bold ${modalTab==='plan'?'bg-white dark:bg-slate-600 text-purple-600 shadow-sm':'text-purple-300'}`}>🗓️ 預定班表</button>
+                                    <button onClick={()=>setModalTab('act')} className={`flex-1 py-2 rounded-lg text-xs font-bold ${modalTab==='act'?'bg-white dark:bg-slate-600 text-purple-600 shadow-sm':'text-purple-300'}`}>✨ 實際打卡</button>
                                 </div>
                                 <div className="space-y-5">
                                     {modalTab === 'plan' ? (
