@@ -27,7 +27,7 @@
         }
     </script>
     
-    <!-- 圖表 (使用穩定版) -->
+    <!-- 圖表 -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
     
@@ -68,6 +68,7 @@
         
         input, textarea, select { font-size: 16px !important; }
         
+        /* 紫色系元件 */
         .input-cute { width: 100%; background: #FAF5FF; border-radius: 1rem; padding: 0.8rem; font-weight: bold; color: #7E22CE; outline: none; border: 2px solid transparent; transition: all 0.2s; }
         .input-cute:focus { background: white; border-color: #D8B4FE; box-shadow: 0 0 0 2px #F3E8FF; }
         
@@ -77,7 +78,7 @@
         .btn-cute { width: 100%; background: linear-gradient(to right, #A855F7, #D946EF); color: white; font-weight: 900; padding: 1rem; border-radius: 1rem; box-shadow: 0 4px 12px rgba(168, 85, 247, 0.3); transition: transform 0.1s; display: flex; align-items: center; justify-content: center; gap: 0.5rem; }
         .btn-cute:active { transform: scale(0.98); }
         
-        .toast { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); background: rgba(88, 28, 135, 0.95); color: white; padding: 12px 24px; border-radius: 99px; font-size: 15px; font-weight: bold; z-index: 100; animation: fadeIn 0.3s; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 20px rgba(88, 28, 135, 0.2); }
+        .toast { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); background: rgba(126, 34, 206, 0.95); color: white; padding: 12px 24px; border-radius: 99px; font-size: 15px; font-weight: bold; z-index: 100; animation: fadeIn 0.3s; pointer-events: none; white-space: nowrap; box-shadow: 0 4px 20px rgba(126, 34, 206, 0.2); }
         .dark .toast { background: rgba(192, 132, 252, 0.9); color: #1e293b; }
     </style>
 </head>
@@ -251,7 +252,7 @@
 
             return (
                 <div className="min-h-screen flex items-center justify-center p-6">
-                    <div className="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2.5rem] p-8 shadow-xl border border-pink-100 dark:border-slate-700 animate-[fadeIn_0.5s]">
+                    <div className="bg-white dark:bg-slate-800 w-full max-w-sm rounded-[2.5rem] p-8 shadow-xl border border-purple-100 dark:border-slate-700 animate-[fadeIn_0.5s]">
                         <div className="text-center mb-6"><div className="text-6xl mb-4">🐱</div><h1 className="text-2xl font-black text-purple-700 dark:text-purple-300">好運記帳🍀</h1><p className="text-purple-300 dark:text-purple-400 text-sm font-bold mt-2">存下每一份努力 💖</p></div>
                         <div className="space-y-4">
                             <input type="email" value={email} onChange={e=>setEmail(e.target.value)} className="input-cute" placeholder="Email" />
@@ -269,7 +270,6 @@
 
         const ChartsView = ({ data }) => {
             const lineRef = useRef(null); const lChart = useRef(null);
-            
             useEffect(() => {
                 if (typeof Chart === 'undefined') return;
                 const monthMap = {};
@@ -301,7 +301,7 @@
 
             return ( 
                 <div className="space-y-4 pb-24"> 
-                    <div className="bg-white dark:bg-slate-800 rounded-[2rem] p-5 shadow-sm"><h3 className="text-purple-700 dark:text-purple-400 font-bold mb-4">📈 收入曲線 (含金額)</h3><canvas ref={lineRef} height="200"></canvas></div>
+                    <div className="bg-white dark:bg-slate-800 rounded-[2rem] p-5 shadow-sm"><h3 className="text-purple-700 dark:text-purple-400 font-bold mb-4">📈 收入曲線</h3><canvas ref={lineRef} height="200"></canvas></div>
                 </div> 
             );
         };
@@ -326,7 +326,6 @@
                                         </div>
                                         <div className="text-right"><div className="text-xs text-purple-300 font-bold">預計工時 {entry.planHours}h</div></div>
                                     </div>
-                                    {/* 班表超時提醒 */}
                                     {entry.planHours > 8 && <div className="mt-2 text-xs font-bold text-pink-400 flex items-center gap-1">🐱 辛苦了！超過8小時囉，記得休息！🍵</div>}
                                 </div>
                             );
@@ -370,7 +369,7 @@
                 Object.keys(entries).forEach(key => {
                     const date = new Date(key);
                     const monthKey = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-                    const pay = (entries[key].calculatedPay || 0) - (Number(entries[key].loss) || 0);
+                    const pay = (entries[key].calculatedPay || 0); // No loss calc
                     totals[monthKey] = (totals[monthKey] || 0) + pay;
                 });
                 return totals;
@@ -548,6 +547,7 @@
                         setReminders(d.reminders || []);
                         setPaidMonths(d.paidMonths || []);
                         if(d.appTitle) setAppTitle(d.appTitle);
+                        if(d.hourlyRate) setHourlyRate2025(d.hourlyRate);
                         if(d.hourlyRate2025) setHourlyRate2025(d.hourlyRate2025);
                         if(d.hourlyRate2026) setHourlyRate2026(d.hourlyRate2026);
                         if(d.isDarkMode !== undefined) setIsDarkMode(d.isDarkMode);
@@ -689,7 +689,7 @@
                 const availableSlots = 6 - currentCount;
                 
                 if (availableSlots <= 0) {
-                    alert("最多只能放 6 張照片喔！🐰");
+                    alert("最多只能放 6 張照片喔！🐱");
                     return;
                 }
 
@@ -726,7 +726,7 @@
                 return (
                     <div className="fixed inset-0 bg-black/50 z-[60] flex items-start justify-center p-4 modal-safe-top">
                         <div className="bg-white dark:bg-slate-800 w-full max-w-xs rounded-3xl p-6 shadow-2xl transform scale-100 transition-all animate-[fadeIn_0.2s]">
-                            <div className="text-center mb-4"><div className="text-4xl mb-2">🐰</div><h3 className="text-lg font-black text-stone-700 dark:text-stone-200">{confirmModal.message}</h3></div>
+                            <div className="text-center mb-4"><div className="text-4xl mb-2">🐱</div><h3 className="text-lg font-black text-stone-700 dark:text-stone-200">{confirmModal.message}</h3></div>
                             <div className="flex gap-3">
                                 <button onClick={() => setConfirmModal({isOpen:false})} className="flex-1 py-3 bg-stone-100 dark:bg-slate-700 text-stone-500 dark:text-stone-300 rounded-xl font-bold">取消</button>
                                 <button onClick={confirmModal.onConfirm} className="flex-1 py-3 bg-red-400 text-white rounded-xl font-bold shadow-md shadow-red-100">確定</button>
